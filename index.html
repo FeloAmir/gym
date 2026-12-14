@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>متابعة التمرين</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9531e">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#78756d;--ln:#e4e1d8;--ac:#d9531e;--acf:#fff;--ok:#1f8a4c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#212120;--tx:#f0eee8;--mut:#9b988f;--ln:#34332f;--ac:#ff7a45;--acf:#1a1a19;--ok:#4cc27c;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:560px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+#st{font-size:14px;color:var(--mut);min-height:20px;margin-bottom:8px}
+#st.warn{color:#c0392b}
+section{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:16px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px}
+.hd h2{font-size:18px;margin:0}
+.hd span{color:var(--ac);font-size:13px;font-weight:600}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--ln);background:none;color:var(--tx);border-radius:10px;padding:9px 12px}
+.pri{background:var(--ac);color:var(--acf);border-color:var(--ac);font-weight:700}
+.pri.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-nav b{font-size:16px}
+.nv{border:0;background:none;color:var(--tx);font-size:20px;padding:4px 12px;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dw{text-align:center;font-size:12px;color:var(--mut);padding-bottom:2px}
+.d{aspect-ratio:1;border:1px solid var(--ln);background:none;color:var(--tx);border-radius:10px;font-size:14px;padding:0}
+.d.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.d.today{outline:2px solid var(--ac);outline-offset:1px}
+.d:disabled{opacity:.35;cursor:default}
+.sum{margin:10px 0 0;font-size:14px;color:var(--mut)}
+.sum b{color:var(--ok)}
+.act{display:flex;gap:8px;margin-top:10px}
+.act .pri{flex:1}
+.row{padding:10px 0;border-top:1px solid var(--ln)}
+.line{display:flex;gap:8px;align-items:center}
+input{font:inherit;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:10px;padding:9px 10px;min-width:0}
+input:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.nm{flex:1}
+.wt{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:13px}
+.w{width:74px;text-align:center}
+.x{background:none;border:0;color:var(--mut);font-size:16px;padding:6px;border-radius:8px}
+.x.sure{color:#fff;background:#c0392b;font-size:12px}
+.meta{font-size:13px;color:var(--mut);margin-top:6px;min-height:19px}
+.pr{color:var(--ok);font-weight:700}
+.gr{background:none;border:0;font-size:16px;padding:6px;border-radius:8px;color:var(--mut)}
+.gr.open{background:rgba(217,83,30,.15)}
+.ch{margin-top:8px}
+.ch svg{width:100%;height:auto;display:block;direction:ltr}
+.chn{font-size:13px;color:var(--mut);padding:6px 0}
+.cap{font-size:12px;color:var(--mut);margin-top:2px}
+.add{width:100%;margin-top:6px;padding:10px;border:1px dashed var(--ln);border-radius:10px;background:none;color:var(--ac);font-weight:600}
+.data p{font-size:14px;color:var(--mut);margin:0 0 10px}
+.data .act .btn{flex:1}
+#nudge{display:none;background:rgba(217,83,30,.12);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>متابعة التمرين</h1>
+<p class="sub">بتشتغل من غير نت، والداتا بتتخزن في المتصفح على الجهاز ده.</p>
+<div id="st" role="status"></div>
+<div id="nudge"></div>
+
+<section id="calsec">
+  <div class="hd"><h2>الحضور</h2><span id="tot"></span></div>
+  <div class="cal-nav">
+    <button class="nv" id="nxt" aria-label="الشهر اللي بعده">›</button>
+    <b id="mname"></b>
+    <button class="nv" id="prv" aria-label="الشهر اللي فات">‹</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="sum" id="sum"></p>
+  <div class="act"><button class="btn pri" id="today"></button></div>
+</section>
+
+<div id="secs"></div>
+
+<section class="data">
+  <div class="hd"><h2>النسخة الاحتياطية</h2></div>
+  <p>نزّل نسخة من بياناتك كل فترة واحتفظ بيها، عشان لو مسحت بيانات المتصفح أو غيرت التليفون تقدر ترجعها.</p>
+  <div class="act">
+    <button class="btn" id="exp">تصدير نسخة</button>
+    <button class="btn" id="imp">استيراد نسخة</button>
+  </div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</section>
+</main>
+
+<script>
+const KEY='gymlog.v1';
+const SECS=[{t:'صدر وضهر',s:'اليوم ١'},{t:'كتف ودراعات',s:'اليوم ٢'},{t:'رجل',s:'اليوم ٣'}];
+const DAY=864e5;
+let S={ex:[],att:{},bk:null}, blocked=false;
+const $=id=>document.getElementById(id);
+const st=$('st');
+function say(t,warn){st.textContent=t;st.className=warn?'warn':'';}
+const pad=n=>String(n).padStart(2,'0');
+const dkey=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const fmt=n=>n==null?'-':(Math.round(n*100)/100)+' كجم';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){say('المتصفح مانع التخزين (يمكن وضع التصفح الخفي). الداتا مش هتتحفظ.',true);blocked=true;return;}
+  if(!raw) return;
+  try{
+    const o=JSON.parse(raw);
+    if(o&&Array.isArray(o.ex)) S={ex:o.ex,att:o.att&&typeof o.att==='object'?o.att:{},bk:o.bk||null};
+    else throw 0;
+  }catch(e){
+    blocked=true;
+    say('الداتا المتخزنة باظت ومش هكتب فوقها. استورد نسخة احتياطية عشان تكمل.',true);
+  }
+}
+function save(){
+  if(blocked) return;
+  try{localStorage.setItem(KEY,JSON.stringify(S));}
+  catch(e){say('الحفظ فشل. ممكن مساحة التخزين مليانة.',true);}
+}
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+
+/* ---------- workouts ---------- */
+const lists=[];
+function drawChart(e,box){
+  box.textContent='';
+  const pts=(e.hist||[]).map(h=>({w:h.w,t:h.t}));
+  if(e.weight!=null) pts.push({w:e.weight,t:e.wt||Date.now()});
+  if(pts.length<2){
+    const p=document.createElement('div');p.className='chn';
+    p.textContent='محتاج تسجل وزنين على الأقل عشان الرسم يظهر.';
+    box.appendChild(p);return;
+  }
+  const W=300,H=130,L=34,R=10,T=12,B=22;
+  const ws=pts.map(p=>p.w), mn=Math.min(...ws), mx=Math.max(...ws), span=(mx-mn)||1;
+  const X=i=>L+(W-L-R)*i/(pts.length-1), Y=v=>T+(H-T-B)*(1-(v-mn)/span);
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','تطور الوزن');
+  const el=(n,a,txt)=>{const o=document.createElementNS(ns,n);for(const k in a)o.setAttribute(k,a[k]);if(txt!=null)o.textContent=txt;svg.appendChild(o);return o;};
+  [...new Set([mn,mx])].forEach(v=>{
+    el('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'var(--ln)','stroke-width':1});
+    el('text',{x:L-4,y:Y(v)+4,'text-anchor':'end','font-size':10,fill:'var(--mut)'},String(Math.round(v*10)/10));
+  });
+  el('polyline',{points:pts.map((p,i)=>X(i)+','+Y(p.w)).join(' '),fill:'none',stroke:'var(--ac)','stroke-width':2,'stroke-linejoin':'round'});
+  pts.forEach((p,i)=>el('circle',{cx:X(i),cy:Y(p.w),r:p.w===mx?4.5:3,fill:p.w===mx?'var(--ok)':'var(--ac)'}));
+  const fd=t=>new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
+  el('text',{x:L,y:H-6,'font-size':10,fill:'var(--mut)','text-anchor':'start'},fd(pts[0].t));
+  el('text',{x:W-R,y:H-6,'font-size':10,fill:'var(--mut)','text-anchor':'end'},fd(pts[pts.length-1].t));
+  box.appendChild(svg);
+  const c=document.createElement('div');c.className='cap';
+  c.textContent='النقطة الخضرا هي أعلى رقم وصلتله. التمرينة دي ليها '+pts.length+' تسجيلات.';
+  box.appendChild(c);
+}
+function mk(e){
+  const r=document.createElement('div'); r.className='row';
+  r.innerHTML='<div class="line"><input class="nm" placeholder="اسم التمرينة" aria-label="اسم التمرينة"><div class="wt"><input class="w" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" aria-label="الوزن"><span>كجم</span></div><button class="gr" aria-label="رسم بياني">📈</button><button class="x" aria-label="حذف">✕</button></div><div class="meta"></div><div class="ch" hidden></div>';
+  const nm=r.querySelector('.nm'), w=r.querySelector('.w'), x=r.querySelector('.x'), m=r.querySelector('.meta'), gr=r.querySelector('.gr'), ch=r.querySelector('.ch');
+  nm.value=e.name||''; w.value=e.weight==null?'':e.weight;
+  function meta(){
+    m.textContent='';
+    if(e.pr){const b=document.createElement('span');b.className='pr';b.textContent='🔥 رقم جديد!  ';m.appendChild(b);}
+    if(e.weight!=null) m.appendChild(document.createTextNode('قبل كده: '+fmt(e.prev)+'  ·  أعلى رقم: '+fmt(e.best)));
+  }
+  meta();
+  gr.onclick=()=>{const open=ch.hidden;ch.hidden=!open;gr.classList.toggle('open',open);if(open)drawChart(e,ch);};
+  nm.onchange=()=>{e.name=nm.value.trim();save();};
+  w.onchange=()=>{
+    const v=parseFloat(w.value);
+    if(isNaN(v)||v<0){e.weight=null;e.pr=false;}
+    else if(v!==e.weight){
+      if(e.weight!=null) e.hist=(e.hist||[]).slice(-49).concat([{w:e.weight,t:Date.now()}]);
+      e.pr=e.best!=null&&v>e.best;
+      e.prev=e.weight!=null?e.weight:e.prev;
+      e.best=Math.max(e.best||0,v);
+      e.weight=v;e.wt=Date.now();
+    }
+    save();meta();if(!ch.hidden)drawChart(e,ch);
+  };
+  let t=null;
+  x.onclick=()=>{
+    if(x.classList.contains('sure')){S.ex=S.ex.filter(z=>z.id!==e.id);save();r.remove();return;}
+    x.classList.add('sure');x.textContent='متأكد؟';
+    clearTimeout(t);t=setTimeout(()=>{x.classList.remove('sure');x.textContent='✕';},3000);
+  };
+  return r;
+}
+function buildSections(){
+  $('secs').textContent=''; lists.length=0;
+  SECS.forEach((s,i)=>{
+    const sec=document.createElement('section');
+    sec.innerHTML='<div class="hd"><h2></h2><span></span></div><div class="list"></div><button class="add">＋ تمرينة جديدة</button>';
+    sec.querySelector('h2').textContent=s.t;
+    sec.querySelector('.hd span').textContent=s.s;
+    const list=sec.querySelector('.list'); lists.push(list);
+    sec.querySelector('.add').onclick=()=>{
+      const e={id:uid(),sec:i,name:'',weight:null,prev:null,best:null,pr:false,hist:[]};
+      S.ex.push(e);save();
+      const r=mk(e);list.appendChild(r);r.querySelector('.nm').focus();
+    };
+    $('secs').appendChild(sec);
+  });
+  S.ex.forEach(e=>{(lists[e.sec]||lists[0]).appendChild(mk(e));});
+}
+
+/* ---------- attendance calendar ---------- */
+let view=new Date(); view.setDate(1); view.setHours(0,0,0,0);
+function todayKey(){const n=new Date();return dkey(n.getFullYear(),n.getMonth(),n.getDate());}
+function countMonth(y,m){
+  const p=y+'-'+pad(m+1)+'-'; return Object.keys(S.att).filter(k=>k.startsWith(p)&&S.att[k]).length;
+}
+function renderCal(){
+  const y=view.getFullYear(), m=view.getMonth();
+  $('mname').textContent=view.toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
+  const g=$('grid'); g.textContent='';
+  ['س','ح','ن','ث','ر','خ','ج'].forEach(d=>{const c=document.createElement('div');c.className='dw';c.textContent=d;g.appendChild(c);});
+  const lead=(new Date(y,m,1).getDay()+1)%7;           /* week starts Saturday */
+  for(let i=0;i<lead;i++) g.appendChild(document.createElement('div'));
+  const days=new Date(y,m+1,0).getDate(), tk=todayKey(), now=new Date();
+  const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  for(let d=1;d<=days;d++){
+    const k=dkey(y,m,d), b=document.createElement('button');
+    b.className='d'+(S.att[k]?' on':'')+(k===tk?' today':'');
+    b.textContent=d.toLocaleString('ar-EG');
+    b.setAttribute('aria-pressed',S.att[k]?'true':'false');
+    if(new Date(y,m,d).getTime()>todayStart) b.disabled=true;
+    b.onclick=()=>{ if(S.att[k]) delete S.att[k]; else S.att[k]=1; save(); renderCal(); };
+    g.appendChild(b);
+  }
+  const c=countMonth(y,m);
+  $('sum').innerHTML='';
+  $('sum').append('حضرت ');
+  const bb=document.createElement('b'); bb.textContent=c.toLocaleString('ar-EG')+' يوم'; $('sum').append(bb,' في الشهر ده');
+  $('tot').textContent='الإجمالي: '+Object.keys(S.att).length.toLocaleString('ar-EG')+' يوم';
+  const on=!!S.att[tk], tb=$('today');
+  tb.textContent=on?'✓ سجلت حضور النهارده':'حضرت النهارده';
+  tb.classList.toggle('done',on);
+}
+$('prv').onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();};
+$('nxt').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
+$('today').onclick=()=>{
+  const k=todayKey(); if(S.att[k]) delete S.att[k]; else S.att[k]=1;
+  save();
+  const n=new Date(); view=new Date(n.getFullYear(),n.getMonth(),1);
+  renderCal();
+};
+
+/* ---------- backup ---------- */
+function nudge(){
+  const n=$('nudge');
+  const has=S.ex.length||Object.keys(S.att).length;
+  if(has&&(!S.bk||Date.now()-S.bk>14*DAY)){
+    n.textContent=S.bk?'عدّى أكتر من أسبوعين على آخر نسخة احتياطية. نزّل نسخة جديدة من تحت.':'لسه ما خدتش نسخة احتياطية. نزّل واحدة من تحت عشان الداتا ماتضيعش.';
+    n.style.display='block';
+  } else n.style.display='none';
+}
+$('exp').onclick=()=>{
+  try{
+    const n=new Date();
+    S.bk=Date.now(); save();
+    const blob=new Blob([JSON.stringify({ex:S.ex,att:S.att,bk:S.bk,v:1},null,1)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='gym-log-'+dkey(n.getFullYear(),n.getMonth(),n.getDate())+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    say('النسخة اتنزلت. احتفظ بيها في مكان آمن.'); nudge();
+  }catch(e){say('التصدير فشل.',true);}
+};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=ev=>{
+  const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const o=JSON.parse(rd.result);
+      if(!o||!Array.isArray(o.ex)||typeof o.att!=='object') throw 0;
+      S={ex:o.ex,att:o.att||{},bk:Date.now()};
+      blocked=false; save(); buildSections(); renderCal(); nudge();
+      say('تم استرجاع النسخة بنجاح.');
+    }catch(e){say('الملف ده مش نسخة صالحة من التطبيق، ومحصلش أي تغيير.',true);}
+  };
+  rd.onerror=()=>say('مقدرتش أقرأ الملف.',true);
+  rd.readAsText(f);
+};
+
+load(); buildSections(); renderCal(); nudge();
+</script>
+</body>
+</html>
